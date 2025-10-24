@@ -1,0 +1,874 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <meta name="theme-color" content="#2563EB" />
+  <title>FF Tournaments — Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Russo+One&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-primary:   #F8FAFC;
+      --bg-secondary: #E2E8F0;
+      --text-dark:    #1E293B;
+      --accent-blue:  #2563EB;
+      --accent-gold:  #FBBF24;
+      --accent-red:   #DC2626;
+      --border:       #CBD5E1;
+      --muted-text:   #475569;
+      --success:      #16A34A;
+      --radius:       14px;
+      --radius-sm:    10px;
+      --shadow:       0 1px 0 rgba(0,0,0,0.02), 0 8px 24px rgba(30,41,59,0.08);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans";
+      color: var(--text-dark);
+      background: var(--bg-primary);
+    }
+
+    .appbar {
+      position: sticky; top: 0; z-index: 50;
+      display: flex; align-items: center; gap: 10px; justify-content: space-between;
+      padding: 12px 16px; background: rgba(248,250,252,0.72);
+      backdrop-filter: saturate(1.2) blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-family: "Russo One", Inter, sans-serif; letter-spacing: 0.3px; font-size: 18px; }
+    .search { display: flex; align-items: center; gap: 8px; }
+    .input { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: white; outline: none; }
+    .input:focus { border-color: var(--accent-blue); box-shadow: 0 0 0 4px rgba(37,99,235,0.10); }
+
+    .btn { appearance: none; border: 1px solid var(--border); background: white; color: var(--text-dark); padding: 10px 12px; border-radius: 10px; font-weight: 600; cursor: pointer; transition: transform 120ms ease; }
+    .btn:hover { transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+    .btn-primary { background: var(--accent-blue); border-color: var(--accent-blue); color: #fff; }
+    .btn-danger { background: var(--accent-red); border-color: var(--accent-red); color: #fff; }
+    .btn-gold { background: var(--accent-gold); border-color: var(--accent-gold); color: #1F2937; }
+    .btn-ghost { background: transparent; }
+
+    .container { max-width: 1040px; margin: 0 auto; padding: 16px; }
+
+    .cards { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (min-width: 560px) { .cards { grid-template-columns: repeat(2,1fr); } }
+    @media (min-width: 920px) { .cards { grid-template-columns: repeat(4,1fr); } }
+
+    .card { background: white; border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; box-shadow: var(--shadow); display: grid; gap: 8px; }
+    .title { margin: 0; font-weight: 800; font-size: 16px; }
+    .muted { color: var(--muted-text); font-size: 12px; }
+    .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .space { flex: 1; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; background: var(--bg-secondary); border-radius: 999px; font-weight: 600; color: var(--muted-text); }
+    .pill.success { background: #DCFCE7; color: var(--success); }
+    .pill.warn { background: #FEF3C7; color: #92400E; }
+
+    .section-title { margin: 6px 0 10px; font-family: "Russo One", Inter, sans-serif; font-size: 20px; }
+
+    .table { width: 100%; border-collapse: collapse; }
+    .table th, .table td { padding: 10px; border-bottom: 1px solid var(--border); text-align: left; font-size: 14px; }
+    .table th { background: #fff; position: sticky; top: 58px; z-index: 1; }
+
+    .bottom-nav { position: sticky; bottom: -1px; background: rgba(248,250,252,0.9); backdrop-filter: saturate(1.2) blur(8px); border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(5,1fr); }
+    .bottom-nav a { text-decoration: none; color: var(--muted-text); font-weight: 700; text-align: center; padding: 10px 4px; }
+    .bottom-nav a.active { color: var(--accent-blue); }
+
+    .divider { height: 1px; background: var(--border); margin: 6px 0; }
+
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,0.38); display: none; z-index: 100; }
+    .modal { position: fixed; left: 50%; bottom: 0; transform: translate(-50%, 12px); width: min(760px, 100%); background: white; border-top-left-radius: 16px; border-top-right-radius: 16px; box-shadow: 0 -10px 30px rgba(0,0,0,0.12); padding: 16px; display: none; z-index: 101; }
+    .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+
+    .success-check { width: 54px; height: 54px; border-radius: 999px; background: #DCFCE7; border: 2px solid #86EFAC; display: grid; place-items: center; margin: 0 auto 8px; animation: pop-in 320ms ease-out; }
+    @keyframes pop-in { from { transform: scale(0.6); opacity: 0 } to { transform: scale(1); opacity: 1 } }
+    .toast-area { position: fixed; left: 0; right: 0; bottom: 16px; display: grid; gap: 8px; place-items: center; z-index: 200; pointer-events: none; }
+    .toast { pointer-events: auto; background: white; border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; box-shadow: var(--shadow); font-weight: 600; }
+
+    [data-view] { display: none; }
+    [data-view].active { display: block; }
+  </style>
+</head>
+<body>
+  <header class="appbar">
+    <div class="brand">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path d="M12 2l2.2 4.5L19 7l-3.5 3.4L16 16l-4-2.1L8 16l.5-5.6L5 7l4.8-.5L12 2z" fill="#2563EB"/>
+      </svg>
+      <span>Admin Panel</span>
+    </div>
+    <div class="search" style="flex:1; max-width: 520px;">
+      <input id="globalSearch" class="input" placeholder="Search tournaments, players, UIDs" />
+    </div>
+    <div class="row">
+      <button class="btn" id="quickCreateBtn">Create Tournament</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Dashboard -->
+    <section data-view id="view-dashboard" class="active">
+      <h2 class="section-title">Dashboard</h2>
+      <div class="cards">
+        <div class="card"><div class="muted">Total Tournaments</div><div class="title" id="mTotalTourn">0</div></div>
+        <div class="card"><div class="muted">Total Players</div><div class="title" id="mTotalPlayers">0</div></div>
+        <div class="card"><div class="muted">Online Players</div><div class="title" id="mOnline">0</div></div>
+        <div class="card"><div class="muted">Wallet Balance Held (₹)</div><div class="title" id="mHeld">0</div></div>
+      </div>
+      <div class="divider"></div>
+      <div class="row" style="margin:8px 0;">
+        <button class="btn btn-primary" id="actCreate">Create Tournament</button>
+        <button class="btn" id="actPayments">View Payments</button>
+        <button class="btn" id="actNotify">Send Notification</button>
+      </div>
+      <div class="cards" style="margin-top:10px; grid-template-columns: 1fr;">
+        <div class="card">
+          <div class="row" style="justify-content:space-between;">
+            <div class="title">Active Players Gauge</div>
+            <span class="pill">Live Rooms</span>
+          </div>
+          <canvas id="gaugeCanvas" width="700" height="200" style="width:100%; height:200px;"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tournaments -->
+    <section data-view id="view-tournaments">
+      <h2 class="section-title">Tournaments</h2>
+      <div class="card">
+        <div class="row">
+          <input id="tournSearch" class="input" placeholder="Search by title or map" style="flex:2" />
+          <select id="tournFilter" class="input" style="flex:1">
+            <option value="all">All</option>
+            <option value="live">Live</option>
+            <option value="upcoming">Upcoming</option>
+            <option value="past">Past</option>
+          </select>
+          <button class="btn btn-primary" id="createTournBtn">Create</button>
+        </div>
+        <div class="row" style="margin-top:8px;">
+          <button class="btn" id="bulkEnable">Enable Reg</button>
+          <button class="btn" id="bulkDisable">Disable Reg</button>
+          <button class="btn btn-danger" id="bulkDeletePast">Delete Past</button>
+        </div>
+        <div class="divider"></div>
+        <div style="overflow:auto; max-height: 60vh;">
+          <table class="table">
+            <thead>
+              <tr>
+                <th><input type="checkbox" id="tSelAll" /></th>
+                <th>Title</th>
+                <th>Status</th>
+                <th>Time</th>
+                <th>Map</th>
+                <th>Prize</th>
+                <th>Entry</th>
+                <th>Players</th>
+                <th>Reg</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="tournTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Players -->
+    <section data-view id="view-players">
+      <h2 class="section-title">Players</h2>
+      <div class="card">
+        <div class="row">
+          <input id="playerSearch" class="input" placeholder="Search by name, UID or code" style="flex:2" />
+        </div>
+        <div class="divider"></div>
+        <div id="playersList" class="cards" style="grid-template-columns: 1fr; max-height:60vh; overflow:auto;"></div>
+      </div>
+    </section>
+
+    <!-- Analytics -->
+    <section data-view id="view-analytics">
+      <h2 class="section-title">Analytics</h2>
+      <div class="cards" style="grid-template-columns: 1fr;">
+        <div class="card">
+          <div class="row" style="justify-content:space-between;">
+            <div class="title">Daily Sign-ups (7d)</div>
+            <span class="pill">Users</span>
+          </div>
+          <canvas id="chartSignups" width="700" height="180" style="width:100%; height:180px;"></canvas>
+        </div>
+        <div class="card">
+          <div class="row" style="justify-content:space-between;">
+            <div class="title">Daily Revenue (Entry Fees)</div>
+            <span class="pill gold">₹</span>
+          </div>
+          <canvas id="chartRevenue" width="700" height="180" style="width:100%; height:180px;"></canvas>
+        </div>
+        <div class="card">
+          <div class="row" style="justify-content:space-between;">
+            <div class="title">Referrals Redeemed</div>
+            <span class="pill success">Referrals</span>
+          </div>
+          <canvas id="chartReferrals" width="700" height="180" style="width:100%; height:180px;"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Settings -->
+    <section data-view id="view-settings">
+      <h2 class="section-title">Settings</h2>
+      <div class="card">
+        <div class="title">Payment Gateway</div>
+        <div class="row">
+          <div style="flex:1">
+            <div class="muted">Razorpay Key</div>
+            <input id="setRzpKey" class="input" placeholder="rzp_live_xxx or test key" />
+          </div>
+          <div style="flex:1">
+            <div class="muted">Stripe Publishable Key</div>
+            <input id="setStripePub" class="input" placeholder="pk_live_xxx or test" />
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div class="title">Referral Bonus</div>
+        <div class="row">
+          <div style="flex:1">
+            <div class="muted">Per referral credit (₹)</div>
+            <input id="setRefBonus" class="input" inputmode="numeric" placeholder="20" />
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div class="title">Admin Users & Roles</div>
+        <div class="row">
+          <input id="newAdminEmail" class="input" placeholder="admin@example.com" style="flex:2" />
+          <select id="newAdminRole" class="input" style="flex:1">
+            <option value="owner">Owner</option>
+            <option value="manager">Manager</option>
+            <option value="viewer">Viewer</option>
+          </select>
+          <button class="btn" id="addAdminBtn">Add</button>
+        </div>
+        <div id="adminsList" class="cards" style="grid-template-columns: 1fr; margin-top:8px;"></div>
+        <div class="row" style="margin-top:10px;">
+          <button class="btn btn-primary" id="saveSettings">Save Settings</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav" aria-label="Admin navigation">
+    <a href="#dashboard" data-nav="dashboard" class="active">Dashboard</a>
+    <a href="#tournaments" data-nav="tournaments">Tournaments</a>
+    <a href="#players" data-nav="players">Players</a>
+    <a href="#analytics" data-nav="analytics">Analytics</a>
+    <a href="#settings" data-nav="settings">Settings</a>
+  </nav>
+
+  <!-- Tournament Create/Edit Modal -->
+  <div class="modal-backdrop" id="tModalBackdrop"></div>
+  <div class="modal" id="tModal" role="dialog" aria-modal="true" aria-labelledby="tModalTitle">
+    <div class="modal-header">
+      <div class="title" id="tModalTitle">Create Tournament</div>
+      <button class="btn" id="tModalClose">Close</button>
+    </div>
+    <div class="row" style="flex-wrap:wrap; gap:10px;">
+      <div style="flex:1; min-width:220px;">
+        <div class="muted">Title</div>
+        <input id="tTitle" class="input" />
+      </div>
+      <div style="flex:1; min-width:220px;">
+        <div class="muted">Date & Time</div>
+        <input id="tTime" class="input" type="datetime-local" />
+      </div>
+      <div style="flex:1; min-width:220px;">
+        <div class="muted">Map</div>
+        <input id="tMap" class="input" placeholder="Bermuda" />
+      </div>
+      <div style="flex:1; min-width:140px;">
+        <div class="muted">Prize (₹)</div>
+        <input id="tPrize" class="input" inputmode="numeric" />
+      </div>
+      <div style="flex:1; min-width:140px;">
+        <div class="muted">Entry Fee (₹)</div>
+        <input id="tEntry" class="input" inputmode="numeric" />
+      </div>
+      <div style="flex:1; min-width:160px;">
+        <div class="muted">Max Players</div>
+        <input id="tMax" class="input" inputmode="numeric" placeholder="100" />
+      </div>
+      <div style="flex:1; min-width:160px;">
+        <div class="muted">Room ID</div>
+        <input id="tRoomId" class="input" />
+      </div>
+      <div style="flex:1; min-width:160px;">
+        <div class="muted">Room Pass</div>
+        <input id="tRoomPass" class="input" />
+      </div>
+    </div>
+    <div class="row" style="margin-top:8px;">
+      <label class="row" style="gap:6px;">
+        <input type="checkbox" id="tRegOpen" checked /> Registrations Open
+      </label>
+      <div class="space"></div>
+      <select id="tStatus" class="input" style="max-width:160px;">
+        <option value="upcoming">Upcoming</option>
+        <option value="live">Live</option>
+        <option value="past">Past</option>
+      </select>
+    </div>
+    <div class="row" style="margin-top:12px;">
+      <button class="btn btn-primary" id="tSave">Save</button>
+    </div>
+  </div>
+
+  <!-- Payments Modal (placeholder) -->
+  <div class="modal-backdrop" id="pModalBackdrop"></div>
+  <div class="modal" id="pModal" role="dialog" aria-modal="true" aria-labelledby="pModalTitle">
+    <div class="modal-header">
+      <div class="title" id="pModalTitle">Payments</div>
+      <button class="btn" id="pModalClose">Close</button>
+    </div>
+    <div class="muted">Payment records would appear here (gateway webhooks).</div>
+  </div>
+
+  <!-- Notification Modal (placeholder) -->
+  <div class="modal-backdrop" id="nModalBackdrop"></div>
+  <div class="modal" id="nModal" role="dialog" aria-modal="true" aria-labelledby="nModalTitle">
+    <div class="modal-header">
+      <div class="title" id="nModalTitle">Send Notification</div>
+      <button class="btn" id="nModalClose">Close</button>
+    </div>
+    <div class="row">
+      <input id="nMessage" class="input" placeholder="Message to users" style="flex:1" />
+      <button class="btn btn-primary" id="nSend">Send</button>
+    </div>
+    <div class="muted" style="margin-top:6px;">In production, trigger FCM topic push here.</div>
+  </div>
+
+  <!-- Tournament Players Modal -->
+  <div class="modal-backdrop" id="tpModalBackdrop"></div>
+  <div class="modal" id="tpModal" role="dialog" aria-modal="true" aria-labelledby="tpModalTitle">
+    <div class="modal-header">
+      <div class="title" id="tpModalTitle">Tournament Players</div>
+      <button class="btn" id="tpModalClose">Close</button>
+    </div>
+    <div id="tpList" class="cards" style="grid-template-columns: 1fr; max-height: 60vh; overflow:auto;"></div>
+  </div>
+
+  <!-- Player Details Modal -->
+  <div class="modal-backdrop" id="plModalBackdrop"></div>
+  <div class="modal" id="plModal" role="dialog" aria-modal="true" aria-labelledby="plModalTitle">
+    <div class="modal-header">
+      <div class="title" id="plModalTitle">Player</div>
+      <button class="btn" id="plModalClose">Close</button>
+    </div>
+    <div id="plBody"></div>
+  </div>
+
+  <div class="toast-area" id="toastArea"></div>
+
+  <script>
+    // ------------------------------
+    // Local store (shared with user.html)
+    // ------------------------------
+    const STORAGE_KEY = 'ff_tournament_app_v1';
+
+    function safeParse(json, fallback){ try { return JSON.parse(json); } catch { return fallback; } }
+    function uid(prefix = 'id'){ return prefix + '_' + Math.random().toString(36).slice(2,10); }
+
+    /** @typedef {{ id:string; name:string; freeFireUid:string; walletBalance:number; referralCode:string; referrerId?:string; earnedReferralCredits:number; registrations: Array<{ tournamentId:string; timestamp:number }>; createdAt?: number; email?: string; }} User */
+    /** @typedef {{ id:string; title:string; matchTime:string; map:string; prize:number; entryFee:number; roomId?:string; roomPass?:string; maxPlayers:number; status:'live'|'upcoming'|'past'; registrations:string[]; registrationsOpen?: boolean; }} Tournament */
+    /** @typedef {{ users:Record<string,User>; currentUserId:string; tournaments:Record<string,Tournament>; referrals: Array<{ referrerId:string; referredUserId:string; credit:number; timestamp:number }>; settings?: { razorpayKey?:string; stripePublicKey?:string; referralBonus?: number; admins?: Array<{ id:string; email:string; role:string }> } }} AppStore */
+
+    function loadStore(){
+      const existing = safeParse(localStorage.getItem(STORAGE_KEY), null);
+      if (existing) {
+        // Ensure settings object exists
+        if (!existing.settings) existing.settings = { referralBonus: 20, admins: [] };
+        return existing;
+      }
+      // If no store, seed a minimal one for admin preview
+      const userId = uid('user');
+      const now = Date.now();
+      /** @type {AppStore} */
+      const seed = { users: {}, currentUserId: userId, tournaments: {}, referrals: [], settings: { referralBonus: 20, admins: [] } };
+      seed.users[userId] = { id:userId, name:'Rohan', freeFireUid:'987654321', walletBalance:300, referralCode:'ABC123', earnedReferralCredits: 40, registrations: [], createdAt: now, email: 'rohan@example.com' };
+      const t1 = { id: uid('t'), title:'Bermuda Blitz', matchTime: new Date(Date.now()+30*60*1000).toISOString(), map:'Bermuda', prize:1000, entryFee:30, maxPlayers:100, status:'live', registrations:[], registrationsOpen: true };
+      const t2 = { id: uid('t'), title:'Kalahari Clash', matchTime: new Date(Date.now()+3*3600*1000).toISOString(), map:'Kalahari', prize:2000, entryFee:50, maxPlayers:100, status:'upcoming', registrations:[], registrationsOpen: true };
+      const t3 = { id: uid('t'), title:'Alpine Arena', matchTime: new Date(Date.now()-2*86400000).toISOString(), map:'Alpine', prize:1500, entryFee:40, maxPlayers:100, status:'past', registrations:[], registrationsOpen: false };
+      seed.tournaments[t1.id] = t1; seed.tournaments[t2.id] = t2; seed.tournaments[t3.id] = t3;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(seed));
+      return seed;
+    }
+
+    /** @type {AppStore} */
+    let store = loadStore();
+
+    function saveStore(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(store)); }
+    function formatCurrency(n){ return Number(n).toLocaleString('en-IN'); }
+    function formatTime(iso){ const d = new Date(iso); return d.toLocaleString([], { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' }); }
+
+    function toast(msg, type='info'){
+      const area = document.getElementById('toastArea');
+      const node = document.createElement('div');
+      node.className = 'toast'; node.textContent = msg;
+      if (type==='success') node.style.borderColor = '#86EFAC';
+      if (type==='error') node.style.borderColor = '#FCA5A5';
+      area.appendChild(node);
+      setTimeout(() => { node.style.opacity = '0'; node.style.transform = 'translateY(4px)'; }, 2200);
+      setTimeout(() => node.remove(), 2700);
+    }
+
+    // ------------------------------
+    // Dashboard
+    // ------------------------------
+    function computeMetrics(){
+      const totalTourn = Object.keys(store.tournaments).length;
+      const totalPlayers = Object.keys(store.users).length;
+      const online = Object.values(store.tournaments).filter(t => t.status==='live').reduce((acc,t)=> acc + t.registrations.length, 0);
+      const held = Object.values(store.tournaments).filter(t => t.status!=='past').reduce((acc,t)=> acc + (t.entryFee * t.registrations.length), 0);
+      return { totalTourn, totalPlayers, online, held };
+    }
+
+    function renderDashboard(){
+      const m = computeMetrics();
+      document.getElementById('mTotalTourn').textContent = String(m.totalTourn);
+      document.getElementById('mTotalPlayers').textContent = String(m.totalPlayers);
+      document.getElementById('mOnline').textContent = String(m.online);
+      document.getElementById('mHeld').textContent = formatCurrency(m.held);
+      drawGauge();
+    }
+
+    function drawGauge(){
+      const canvas = document.getElementById('gaugeCanvas');
+      const ctx = canvas.getContext('2d');
+      const live = Object.values(store.tournaments).filter(t => t.status==='live');
+      const active = live.reduce((a,t)=>a+t.registrations.length,0);
+      const capacity = live.reduce((a,t)=>a+t.maxPlayers,0) || 1;
+      const ratio = Math.min(1, active / capacity);
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0,0,w,h);
+      const cx = w/2, cy = h*0.8, r = Math.min(w, h*1.6)/3;
+      const start = Math.PI, end = 2*Math.PI;
+      // background arc
+      ctx.lineWidth = 18; ctx.strokeStyle = '#E2E8F0';
+      ctx.beginPath(); ctx.arc(cx, cy, r, start, end); ctx.stroke();
+      // value arc
+      const grad = ctx.createLinearGradient(cx-r,0,cx+r,0); grad.addColorStop(0,'#60A5FA'); grad.addColorStop(1,'#2563EB');
+      ctx.strokeStyle = grad;
+      ctx.beginPath(); ctx.arc(cx, cy, r, start, start + ratio * Math.PI); ctx.stroke();
+      // text
+      ctx.fillStyle = '#1E293B'; ctx.textAlign = 'center';
+      ctx.font = '700 28px Inter'; ctx.fillText(Math.round(ratio*100)+'%', cx, cy-8);
+      ctx.font = '600 12px Inter'; ctx.fillText(active + ' / ' + capacity + ' players in live rooms', cx, cy+12);
+    }
+
+    // ------------------------------
+    // Tournaments view
+    // ------------------------------
+    let tSel = new Set();
+    function renderTournaments(){
+      const tbody = document.getElementById('tournTable');
+      tbody.innerHTML = '';
+      const q = document.getElementById('tournSearch').value.trim().toLowerCase();
+      const f = document.getElementById('tournFilter').value;
+      const items = Object.values(store.tournaments).filter(t => {
+        const matchesText = t.title.toLowerCase().includes(q) || t.map.toLowerCase().includes(q);
+        const matchesFilter = f==='all' ? true : (t.status === f);
+        return matchesText && matchesFilter;
+      }).sort((a,b)=> new Date(a.matchTime) - new Date(b.matchTime));
+      items.forEach(t => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><input type="checkbox" data-sel="${t.id}" ${tSel.has(t.id) ? 'checked' : ''} /></td>
+          <td>${t.title}</td>
+          <td>${t.status}</td>
+          <td>${formatTime(t.matchTime)}</td>
+          <td>${t.map}</td>
+          <td>₹ ${formatCurrency(t.prize)}</td>
+          <td>₹ ${formatCurrency(t.entryFee)}</td>
+          <td>${t.registrations.length}/${t.maxPlayers}</td>
+          <td>${t.registrationsOpen === false ? '<span class="pill warn">Closed</span>' : '<span class="pill success">Open</span>'}</td>
+          <td>
+            <button class="btn btn-ghost" data-edit="${t.id}">Edit</button>
+            <button class="btn" data-viewp="${t.id}">Players</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+      // bind row actions
+      tbody.querySelectorAll('[data-sel]').forEach(cb => {
+        cb.addEventListener('change', (e)=>{
+          const id = e.currentTarget.getAttribute('data-sel');
+          if (e.currentTarget.checked) tSel.add(id); else tSel.delete(id);
+        });
+      });
+      tbody.querySelectorAll('[data-edit]').forEach(btn => btn.addEventListener('click', (e)=> openTModal(e.currentTarget.getAttribute('data-edit'))));
+      tbody.querySelectorAll('[data-viewp]').forEach(btn => btn.addEventListener('click', (e)=> openTPModal(e.currentTarget.getAttribute('data-viewp'))));
+      // select all checkbox state
+      const selAll = document.getElementById('tSelAll');
+      selAll.checked = items.length>0 && items.every(t=> tSel.has(t.id));
+    }
+
+    function bulkEnable(enable){
+      tSel.forEach(id => { if (store.tournaments[id]) store.tournaments[id].registrationsOpen = enable; });
+      saveStore(); renderTournaments(); toast((enable?'Enabled':'Disabled') + ' registrations', 'success');
+    }
+    function bulkDeletePast(){
+      let count = 0; tSel.forEach(id => { const t = store.tournaments[id]; if (t && t.status==='past') { delete store.tournaments[id]; count++; } });
+      tSel.clear(); saveStore(); renderTournaments(); renderDashboard(); toast('Deleted '+count+' past tournaments', 'success');
+    }
+
+    let editingId = null;
+    function openTModal(id){
+      editingId = id || null;
+      const isEdit = !!editingId;
+      document.getElementById('tModalTitle').textContent = isEdit ? 'Edit Tournament' : 'Create Tournament';
+      const t = isEdit ? store.tournaments[editingId] : null;
+      document.getElementById('tTitle').value = t?.title || '';
+      document.getElementById('tTime').value = t ? toLocalInput(t.matchTime) : '';
+      document.getElementById('tMap').value = t?.map || '';
+      document.getElementById('tPrize').value = t?.prize ?? '';
+      document.getElementById('tEntry').value = t?.entryFee ?? '';
+      document.getElementById('tMax').value = t?.maxPlayers ?? '100';
+      document.getElementById('tRoomId').value = t?.roomId || '';
+      document.getElementById('tRoomPass').value = t?.roomPass || '';
+      document.getElementById('tRegOpen').checked = t?.registrationsOpen !== false;
+      document.getElementById('tStatus').value = t?.status || 'upcoming';
+      showModal('tModal', true);
+    }
+
+    function toLocalInput(iso){
+      const d = new Date(iso); const pad=(n)=> String(n).padStart(2,'0');
+      const y=d.getFullYear(), m=pad(d.getMonth()+1), da=pad(d.getDate()), h=pad(d.getHours()), mi=pad(d.getMinutes());
+      return `${y}-${m}-${da}T${h}:${mi}`;
+    }
+
+    function saveTournament(){
+      const data = {
+        title: document.getElementById('tTitle').value.trim(),
+        matchTime: new Date(document.getElementById('tTime').value).toISOString(),
+        map: document.getElementById('tMap').value.trim() || 'Bermuda',
+        prize: Number(document.getElementById('tPrize').value || 0),
+        entryFee: Number(document.getElementById('tEntry').value || 0),
+        maxPlayers: Number(document.getElementById('tMax').value || 100),
+        roomId: document.getElementById('tRoomId').value.trim(),
+        roomPass: document.getElementById('tRoomPass').value.trim(),
+        registrationsOpen: document.getElementById('tRegOpen').checked,
+        status: document.getElementById('tStatus').value,
+      };
+      if (!data.title || !data.matchTime) return toast('Title and time required', 'error');
+      if (editingId) {
+        const t = store.tournaments[editingId];
+        Object.assign(t, data);
+      } else {
+        const id = uid('t');
+        store.tournaments[id] = { id, registrations: [], ...data };
+      }
+      saveStore();
+      renderTournaments(); renderDashboard();
+      showModal('tModal', false);
+      successPopup('Saved');
+    }
+
+    function openTPModal(tId){
+      const t = store.tournaments[tId]; if (!t) return;
+      document.getElementById('tpModalTitle').textContent = 'Players — ' + t.title;
+      const list = document.getElementById('tpList'); list.innerHTML = '';
+      if (t.registrations.length === 0) { list.innerHTML = '<div class="muted">No players yet.</div>'; showModal('tpModal', true); return; }
+      t.registrations.forEach(uidVal => {
+        const u = store.users[uidVal]; if (!u) return;
+        const card = document.createElement('div'); card.className = 'card';
+        card.innerHTML = `
+          <div class="row" style="justify-content:space-between;">
+            <div>
+              <div class="title">${u.name || 'Player'}</div>
+              <div class="muted">UID: ${u.freeFireUid || '—'}</div>
+            </div>
+            <div class="row">
+              <span class="pill">Wallet: ₹ ${formatCurrency(u.walletBalance||0)}</span>
+            </div>
+          </div>`;
+        list.appendChild(card);
+      });
+      showModal('tpModal', true);
+    }
+
+    // ------------------------------
+    // Players view
+    // ------------------------------
+    function renderPlayers(){
+      const q = document.getElementById('playerSearch').value.trim().toLowerCase();
+      const container = document.getElementById('playersList');
+      container.innerHTML = '';
+      const users = Object.values(store.users).filter(u => {
+        const hay = (u.name||'').toLowerCase() + ' ' + (u.freeFireUid||'').toLowerCase() + ' ' + (u.email||'').toLowerCase() + ' ' + (u.referralCode||'').toLowerCase();
+        return hay.includes(q);
+      }).sort((a,b) => (a.name||'').localeCompare(b.name||''));
+      users.forEach(u => {
+        const regs = u.registrations.length;
+        const refCount = store.referrals.filter(r => r.referrerId === u.id).length;
+        const card = document.createElement('div'); card.className='card';
+        card.innerHTML = `
+          <div class="row" style="justify-content:space-between;">
+            <div>
+              <div class="title">${u.name || 'Player'}</div>
+              <div class="muted">UID: ${u.freeFireUid || '—'} • ${u.email || 'no email'}</div>
+              <div class="row" style="margin-top:6px;">
+                <span class="pill">Registrations: ${regs}</span>
+                <span class="pill success">Referrals: ${refCount}</span>
+                <span class="pill">Wallet: ₹ ${formatCurrency(u.walletBalance||0)}</span>
+              </div>
+            </div>
+            <div class="row">
+              <button class="btn" data-pl="${u.id}">View</button>
+            </div>
+          </div>`;
+        container.appendChild(card);
+      });
+      container.querySelectorAll('[data-pl]').forEach(btn => btn.addEventListener('click', (e)=> openPlayerModal(e.currentTarget.getAttribute('data-pl'))));
+    }
+
+    function openPlayerModal(uidVal){
+      const u = store.users[uidVal]; if (!u) return;
+      document.getElementById('plModalTitle').textContent = u.name || 'Player';
+      const el = document.getElementById('plBody');
+      const regs = u.registrations.map(r => ({ r, t: store.tournaments[r.tournamentId] })).filter(x => !!x.t);
+      const txsHtml = regs.map(({r,t}) => `<div class=\"row\"><span class=\"pill\">${t.title}</span><span class=\"pill\">₹ ${formatCurrency(t.entryFee)}</span><span class=\"muted\">${formatTime(r.timestamp)}</span></div>`).join('');
+      el.innerHTML = `
+        <div class="row" style="gap:12px; align-items:center;">
+          <div style="width:54px;height:54px;border-radius:999px;background:var(--bg-secondary);display:grid;place-items:center;border:1px solid var(--border);"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="8" r="4" fill="#2563EB"/><path d="M4 20a8 8 0 0116 0" fill="#93C5FD"/></svg></div>
+          <div>
+            <div style="font-weight:800">${u.name || 'Player'}</div>
+            <div class="muted">UID: ${u.freeFireUid || '—'} • Code: ${u.referralCode || '—'}</div>
+          </div>
+          <div class="space"></div>
+          <div class="row">
+            <span class="pill">Wallet: ₹ ${formatCurrency(u.walletBalance||0)}</span>
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div class="title">Transactions</div>
+        ${txsHtml || '<div class="muted">No registrations yet.</div>'}
+        <div class="divider"></div>
+        <div class="row">
+          <input id="plCreditAmt" class="input" inputmode="numeric" placeholder="Credit wallet (₹)" style="flex:1" />
+          <button class="btn btn-primary" data-plcredit="${u.id}">Credit</button>
+        </div>
+      `;
+      el.querySelector('[data-plcredit]').addEventListener('click', ()=> {
+        const amt = Number(document.getElementById('plCreditAmt').value||0); if (amt<=0) return toast('Enter amount', 'error');
+        u.walletBalance = (u.walletBalance||0)+amt; saveStore(); renderPlayers(); renderDashboard(); successPopup('Wallet credited');
+      });
+      showModal('plModal', true);
+    }
+
+    // ------------------------------
+    // Analytics
+    // ------------------------------
+    function lastNDays(n){ const days=[]; const now = new Date(); for (let i=n-1;i>=0;i--){ const d=new Date(now); d.setDate(now.getDate()-i); days.push(new Date(d.getFullYear(), d.getMonth(), d.getDate())); } return days; }
+    function dayKey(d){ return d.toISOString().slice(0,10); }
+
+    function buildAnalytics(){
+      const days = lastNDays(7);
+      const signups = Object.values(store.users).reduce((acc,u)=>{ const k = u.createdAt ? new Date(new Date(u.createdAt).toDateString()).toISOString().slice(0,10) : null; if(k){ acc[k]=(acc[k]||0)+1; } return acc; }, {});
+      const revenue = {}; // from registrations timestamps * entryFee
+      const referrals = {};
+      Object.values(store.users).forEach(u => u.registrations.forEach(rec => { const t = store.tournaments[rec.tournamentId]; if (!t) return; const day = new Date(new Date(rec.timestamp).toDateString()).toISOString().slice(0,10); revenue[day] = (revenue[day]||0)+ (t.entryFee||0); }));
+      store.referrals.forEach(r => { const day = new Date(new Date(r.timestamp).toDateString()).toISOString().slice(0,10); referrals[day] = (referrals[day]||0) + 1; });
+      const labels = days.map(d => d.toLocaleDateString([], { month:'short', day:'numeric' }));
+      const su = days.map(d => signups[dayKey(d)]||0);
+      const rev = days.map(d => revenue[dayKey(d)]||0);
+      const ref = days.map(d => referrals[dayKey(d)]||0);
+      drawBars('chartSignups', su, labels, '#2563EB');
+      drawBars('chartRevenue', rev, labels, '#FBBF24');
+      drawBars('chartReferrals', ref, labels, '#16A34A');
+    }
+
+    function drawBars(canvasId, data, labels, color){
+      const canvas = document.getElementById(canvasId); const ctx = canvas.getContext('2d');
+      const w = canvas.width, h = canvas.height; ctx.clearRect(0,0,w,h);
+      const max = Math.max(1, ...data);
+      const padL=40, padB=24, padT=10, padR=8; const innerW = w-padL-padR; const innerH = h-padT-padB;
+      const barW = innerW / data.length * 0.6; const gap = innerW / data.length * 0.4;
+      // axes
+      ctx.strokeStyle = '#E2E8F0'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, h-padB); ctx.lineTo(w-padR, h-padB); ctx.stroke();
+      // bars
+      ctx.fillStyle = color;
+      data.forEach((v,i)=>{
+        const x = padL + i*(barW+gap) + gap/2;
+        const bh = (v/max)*innerH; const y = h-padB-bh;
+        ctx.fillRect(x, y, barW, bh);
+      });
+      // labels
+      ctx.fillStyle = '#475569'; ctx.font = '600 10px Inter'; ctx.textAlign = 'center';
+      labels.forEach((lb,i)=>{ const x = padL + i*(barW+gap) + (barW/2) + gap/2; ctx.fillText(lb, x, h-8); });
+    }
+
+    // ------------------------------
+    // Settings
+    // ------------------------------
+    function renderSettings(){
+      const s = store.settings || {};
+      document.getElementById('setRzpKey').value = s.razorpayKey || '';
+      document.getElementById('setStripePub').value = s.stripePublicKey || '';
+      document.getElementById('setRefBonus').value = s.referralBonus || 20;
+      const list = document.getElementById('adminsList'); list.innerHTML='';
+      (s.admins||[]).forEach(a => {
+        const card = document.createElement('div'); card.className='card';
+        card.innerHTML = `<div class=\"row\" style=\"justify-content:space-between;\"><div><div class=\"title\">${a.email}</div><div class=\"muted\">Role: ${a.role}</div></div><button class=\"btn btn-danger\" data-deladmin=\"${a.id}\">Remove</button></div>`;
+        list.appendChild(card);
+      });
+      list.querySelectorAll('[data-deladmin]').forEach(btn => btn.addEventListener('click', (e)=>{
+        const id = e.currentTarget.getAttribute('data-deladmin');
+        store.settings.admins = (store.settings.admins||[]).filter(a=>a.id!==id);
+        saveStore(); renderSettings();
+      }));
+    }
+
+    function saveSettings(){
+      store.settings = store.settings || {};
+      store.settings.razorpayKey = document.getElementById('setRzpKey').value.trim();
+      store.settings.stripePublicKey = document.getElementById('setStripePub').value.trim();
+      store.settings.referralBonus = Number(document.getElementById('setRefBonus').value || 20);
+      saveStore(); successPopup('Settings saved');
+    }
+
+    function addAdmin(){
+      const email = document.getElementById('newAdminEmail').value.trim(); if (!email) return toast('Enter email', 'error');
+      const role = document.getElementById('newAdminRole').value;
+      store.settings = store.settings || {}; store.settings.admins = store.settings.admins || [];
+      store.settings.admins.push({ id: uid('admin'), email, role });
+      document.getElementById('newAdminEmail').value = '';
+      saveStore(); renderSettings();
+      toast('Admin added', 'success');
+    }
+
+    // ------------------------------
+    // Modals, nav, helpers
+    // ------------------------------
+    function showModal(id, show){
+      const modal = document.getElementById(id);
+      const backdrop = document.getElementById(id[0] + id.slice(1).replace('Modal','') + 'Backdrop');
+      // The above is brittle; fallback to id map
+      const map = { tModal:'tModalBackdrop', pModal:'pModalBackdrop', nModal:'nModalBackdrop', tpModal:'tpModalBackdrop', plModal:'plModalBackdrop' };
+      const bd = document.getElementById(map[id]) || backdrop;
+      if (show){ modal.style.display='block'; bd.style.display='block'; } else { modal.style.display='none'; bd.style.display='none'; }
+    }
+
+    function bindNav(){
+      document.querySelectorAll('[data-nav]').forEach(link => {
+        link.addEventListener('click', (e)=>{
+          e.preventDefault();
+          const target = link.getAttribute('data-nav');
+          document.querySelectorAll('[data-nav]').forEach(a => a.classList.remove('active'));
+          link.classList.add('active');
+          document.querySelectorAll('[data-view]').forEach(v => v.classList.remove('active'));
+          document.getElementById('view-' + target).classList.add('active');
+          if (target==='analytics') buildAnalytics(); if (target==='settings') renderSettings(); if (target==='players') renderPlayers(); if (target==='tournaments') renderTournaments(); if (target==='dashboard') renderDashboard();
+        });
+      });
+    }
+
+    function successPopup(message){
+      const node = document.createElement('div');
+      node.className = 'card'; node.style.position = 'fixed'; node.style.left='50%'; node.style.top='18%'; node.style.transform='translateX(-50%)'; node.style.zIndex='220'; node.style.textAlign='center';
+      node.innerHTML = `
+        <div class="success-check">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M5 13l4 4L19 7" stroke="#16A34A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div style="font-weight:800;">${message}</div>
+      `;
+      document.body.appendChild(node);
+      setTimeout(()=>{ node.style.opacity='0'; }, 1600);
+      setTimeout(()=> node.remove(), 2000);
+    }
+
+    // ------------------------------
+    // Firebase placeholders
+    // ------------------------------
+    /*
+    // firebase.initializeApp(firebaseConfig);
+    // const db = firebase.firestore();
+    // Admin creates/edits:
+    // await db.collection('tournaments').doc(tournId).set({ … }, { merge: true });
+    // List users/players:
+    // const snap = await db.collection('users').get();
+    */
+
+    // ------------------------------
+    // Bindings & init
+    // ------------------------------
+    function bindEvents(){
+      // Global search: focus-based routing
+      document.getElementById('globalSearch').addEventListener('input', (e)=>{
+        const val = e.target.value.trim();
+        if (!val){ return; }
+        // simple heuristic: if numeric-ish go players UID
+        document.querySelector('[data-nav="players"]').click();
+        document.getElementById('playerSearch').value = val; renderPlayers();
+      });
+
+      // Dashboard quick actions
+      document.getElementById('actCreate').addEventListener('click', ()=> openTModal());
+      document.getElementById('actPayments').addEventListener('click', ()=> showModal('pModal', true));
+      document.getElementById('actNotify').addEventListener('click', ()=> showModal('nModal', true));
+
+      // Tournaments
+      document.getElementById('createTournBtn').addEventListener('click', ()=> openTModal());
+      document.getElementById('quickCreateBtn').addEventListener('click', ()=> openTModal());
+      document.getElementById('tournSearch').addEventListener('input', renderTournaments);
+      document.getElementById('tournFilter').addEventListener('change', renderTournaments);
+      document.getElementById('tSelAll').addEventListener('change', (e)=>{
+        const q = document.getElementById('tournSearch').value.trim().toLowerCase();
+        const f = document.getElementById('tournFilter').value;
+        const items = Object.values(store.tournaments).filter(t => {
+          const matchesText = t.title.toLowerCase().includes(q) || t.map.toLowerCase().includes(q);
+          const matchesFilter = f==='all' ? true : (t.status === f);
+          return matchesText && matchesFilter; });
+        if (e.currentTarget.checked) { items.forEach(t=> tSel.add(t.id)); } else { items.forEach(t=> tSel.delete(t.id)); }
+        renderTournaments();
+      });
+      document.getElementById('bulkEnable').addEventListener('click', ()=> bulkEnable(true));
+      document.getElementById('bulkDisable').addEventListener('click', ()=> bulkEnable(false));
+      document.getElementById('bulkDeletePast').addEventListener('click', ()=> { if (confirm('Delete selected past events?')) bulkDeletePast(); });
+
+      // Tournament modal buttons
+      document.getElementById('tSave').addEventListener('click', saveTournament);
+      document.getElementById('tModalClose').addEventListener('click', ()=> showModal('tModal', false));
+
+      // Payments modal
+      document.getElementById('pModalClose').addEventListener('click', ()=> showModal('pModal', false));
+
+      // Notification modal
+      document.getElementById('nModalClose').addEventListener('click', ()=> showModal('nModal', false));
+      document.getElementById('nSend').addEventListener('click', ()=> { toast('Notification queued', 'success'); showModal('nModal', false); });
+
+      // Tournament players modal
+      document.getElementById('tpModalClose').addEventListener('click', ()=> showModal('tpModal', false));
+
+      // Player modal
+      document.getElementById('plModalClose').addEventListener('click', ()=> showModal('plModal', false));
+
+      // Settings
+      document.getElementById('addAdminBtn').addEventListener('click', addAdmin);
+      document.getElementById('saveSettings').addEventListener('click', saveSettings);
+    }
+
+    function init(){
+      bindNav(); bindEvents();
+      renderDashboard(); renderTournaments(); renderPlayers(); renderSettings(); buildAnalytics();
+      // Resize charts on device pixel ratio changes
+      window.addEventListener('resize', ()=> { drawGauge(); buildAnalytics(); });
+    }
+
+    document.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
